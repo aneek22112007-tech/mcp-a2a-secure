@@ -28,6 +28,35 @@ The diagram loops through three cases: a key with the right scope reaches the to
 
 ## Live deployment
 
+The current deployment is the full stack on one server. Caddy terminates HTTPS and load-balances two API replicas. Postgres, Valkey, the Express sign-in service, the Docker tool sandbox and the official filesystem MCP server all run on that same host.
+
+| Part | URL |
+| --- | --- |
+| Site, console, API and MCP | https://mcpguard-aneek.duckdns.org |
+| Console | https://mcpguard-aneek.duckdns.org/console |
+| Sign-in | https://mcpguard-aneek.duckdns.org/signin |
+| MCP endpoint | `https://mcpguard-aneek.duckdns.org/mcp/` |
+
+Checked against that server on 2 December 2026:
+
+- HTTPS with a valid Let's Encrypt certificate. Plain HTTP on the server redirects to HTTPS.
+- `/health` and `/ready`. Database and Valkey both report ok, and both API replicas answer.
+- Sign up and sign in. Session cookies are HttpOnly, Secure and SameSite=Strict. Sign-in only works on the HTTPS hostname, not on the raw IP.
+- MCP `initialize` and `tools/list` with a valid key. No key, or a made-up key, gets 401. A key without the right scope gets 403.
+- Notes `write_note`, `list_notes` and `read_note` over `/mcp/` and over REST. A path of the form `..%2F` is rejected.
+- All 19 tools pinned in `enforce`, fingerprints matching, including the three notes tools and the 16 `fs_*` tools.
+- Tool calls running in Docker (`mcp-guard-tool-runner:local`, no network).
+- Notes agent and A2A manager-to-worker runs. Each LLM call tries Ollama first; there is no local model on this server, so the call falls back to Groq. The worker uses its own key. Manager and worker key prefixes differ, and the worker only receives `notes:read` and `notes:write`.
+- Audit log, metrics, scanner, sandbox runs, LLM calls, upstreams and the AI analyst API.
+
+Known limits of this deployment:
+
+- Sign-in accounts are kept in memory by the sign-in service. They disappear when that container restarts.
+- There is no local Ollama model on the server, so every LLM call uses Groq.
+- `/api/status` and `/api/mcp/info` do not require a key. They list tool names. They do not return keys.
+
+The earlier hosted copy is still up as a smaller demo. It does not have the Docker sandbox.
+
 | Part | URL | Host |
 | --- | --- | --- |
 | Landing page and console | https://mcp-guard-psi.vercel.app | Vercel |
@@ -36,19 +65,18 @@ The diagram loops through three cases: a key with the right scope reaches the to
 | Database | Neon Postgres | Neon (free) |
 | LLM | Groq | Groq (free key) |
 
-The browser only talks to the Vercel site. [`frontend/vercel.json`](frontend/vercel.json) forwards `/api/*`, `/mcp`, `/health` and `/ready` to the API on Render and `/api/auth/*` to the sign-in service, so the whole thing runs on one origin. Open `/console` on the site and paste an API key to use the console.
+On that copy the browser only talks to the Vercel site. [`frontend/vercel.json`](frontend/vercel.json) forwards `/api/*`, `/mcp`, `/health` and `/ready` to the API on Render and `/api/auth/*` to the sign-in service. Open `/console` on the site and paste an API key to use the console.
 
-The hosted copy is a demo and is missing some features on purpose:
+What that copy cannot do:
 
 - **No tool execution.** Render has no Docker daemon, so the sandbox is not available there. Production mode refuses to run tools inside the API process, so calls to `list_notes`, `read_note` and `write_note` fail closed with a 503. The `fs_*` filesystem tools are switched off, and the notes agent, A2A tasks and the Attack Simulator steps that run a tool do not work either.
-- **Groq instead of Ollama.** There is no local model on Render. Each LLM call tries Ollama first, fails straight away and falls back to Groq.
 - **The API sleeps.** Render free services go to sleep after about 15 minutes with no traffic. The first request after that can take up to a minute while it wakes up, so open `/health` first if you are about to show it to someone.
 - **Short-lived state.** Sign-in accounts live in memory and reset when the sign-in service sleeps or restarts. Notes on the API disk reset on every restart.
 - **120 second limit.** Vercel cuts off a forwarded request after 120 seconds, so scanning every tool with the AI scanner in one go can time out. Scan one tool at a time.
 
-What does work on the hosted copy: sign up and sign in, the console, API keys, the audit log and live audit stream, tool pinning, the rule scanner and AI scanner, Guard Events, the AI analyst and the LLM calls page.
+What does work on that copy: sign up and sign in, the console, API keys, the audit log and live audit stream, tool pinning, the rule scanner and AI scanner, Guard Events, the AI analyst and the LLM calls page.
 
-Everything, including the sandbox, the filesystem tools, the agents, Valkey and the load balancer, runs locally with Docker Compose. See the [quick start](#quick-start-docker-compose).
+To run the full stack on your own machine, including the sandbox, the filesystem tools, the agents, Valkey and the load balancer, see the [quick start](#quick-start-docker-compose). How the free-tier copy was set up is in [Deploying for free](#deploying-for-free).
 
 ## Features
 
