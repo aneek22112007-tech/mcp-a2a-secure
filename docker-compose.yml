@@ -151,7 +151,7 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_BASE_URL: http://localhost:8000
+        CONSOLE_API_BASE_URL: ${CONSOLE_API_BASE_URL:-http://127.0.0.1:8000}
     image: mcp-guard-proxy:local
     restart: unless-stopped
     volumes:

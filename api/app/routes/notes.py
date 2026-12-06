@@ -19,15 +19,59 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from app.audit.events import ACTION_TOOL_CALL, STATUS_DENIED, AuditRecord
+from app.audit.redaction import (
+    args_fingerprint,
+    current_client_ip,
+    current_request_id,
+    safe_tool_name,
+)
+from app.audit.sink import record_event
 from app.auth import Principal, authorize_route, get_principal
 from app.gateway import call_tool
 
 # Also keep a thin import of api_mcp_info helpers for the /api/mcp/info endpoint
 from app.mcp_server import mcp
+from app.models.audit_events import AUDIT_DECISION_DENIED
 from app.services.pins import visible_tool_names
-from app.tools.notes import MAX_NOTE_BYTES
+from app.tools.notes import MAX_NOTE_BYTES, NoteNameError, validate_note_name
 
 router = APIRouter(prefix="/api", dependencies=[Depends(authorize_route)])
+
+
+async def _reject_invalid_note_name(
+    name: str,
+    *,
+    tool_name: str,
+    arguments: dict[str, str],
+    principal: Principal,
+) -> None:
+    """Deny a note name that fails the allowlist before the tool runs.
+
+    The gateway would otherwise record the 400 as allowed.
+    """
+
+    try:
+        validate_note_name(name)
+    except NoteNameError as exc:
+        await record_event(
+            AuditRecord(
+                action=ACTION_TOOL_CALL,
+                decision=AUDIT_DECISION_DENIED,
+                status=STATUS_DENIED,
+                reason="invalid_note_name",
+                tool_name=safe_tool_name(tool_name),
+                args_hash=args_fingerprint(arguments),
+                status_code=400,
+                error_code="BAD_REQUEST",
+                request_id=current_request_id(),
+                client_ip=current_client_ip(),
+                **AuditRecord.actor_fields(principal),
+            ),
+            required=False,
+        )
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -96,7 +140,11 @@ async def api_read_note(
     Returns 404 if the note does not exist.
     All I/O is routed through the MCP Guard gateway.
     """
-    payload = await call_tool("read_note", {"name": name}, actor=principal)
+    arguments = {"name": name}
+    await _reject_invalid_note_name(
+        name, tool_name="read_note", arguments=arguments, principal=principal
+    )
+    payload = await call_tool("read_note", arguments, actor=principal)
     content = payload["result"]
     if not isinstance(content, str):
         content = str(content)
@@ -121,9 +169,11 @@ async def api_write_note(
             status_code=413,
             detail=f"Note content exceeds the {MAX_CONTENT_BYTES // 1024} KiB limit.",
         )
-    await call_tool(
-        "write_note", {"name": name, "content": body.content}, actor=principal
+    arguments = {"name": name, "content": body.content}
+    await _reject_invalid_note_name(
+        name, tool_name="write_note", arguments=arguments, principal=principal
     )
+    await call_tool("write_note", arguments, actor=principal)
     return NoteDetail(name=name, content=body.content)
 
 
