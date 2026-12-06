@@ -438,9 +438,16 @@ def _action_from_reply(
     tool_calls: list[dict[str, Any]],
 ) -> dict[str, Any] | None:
     payload = _parse_json_object(_strip_think(text))
-    if not isinstance(payload, dict) or payload.get("action") != "tool":
+    if not isinstance(payload, dict):
         return None
-    name = payload.get("name")
+    action = payload.get("action")
+    # Models sometimes put the tool name in action instead of name.
+    if action in _ALLOWED_TOOLS:
+        name = action
+    elif action == "tool":
+        name = payload.get("name")
+    else:
+        return None
     if not isinstance(name, str) or not name:
         return None
     arguments = payload.get("arguments", {})
