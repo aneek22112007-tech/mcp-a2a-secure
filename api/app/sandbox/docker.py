@@ -43,7 +43,9 @@ _PROBE_TIMEOUT_S = 2.0
 _KILL_TIMEOUT_S = 5.0
 _STDERR_CAP = 8 * 1024
 _STDIN_CAP = 256 * 1024
-_VERSION_RE = re.compile(r"[A-Za-z0-9_.-]{1,40}")
+# Server.Version is a numeric release such as 26.1.5, then any distro
+# suffix such as +dfsg1. The suffix is not limited to semver characters.
+_VERSION_RE = re.compile(r"\d+(?:\.\d+)*\S{0,80}")
 _INVALID_NAME_RE = re.compile(r"^invalid note name: [^\r\n]{1,300}$")
 _DAEMON_MARKERS = (
     b"cannot connect to the docker daemon",
