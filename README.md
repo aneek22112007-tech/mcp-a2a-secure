@@ -197,6 +197,8 @@ cp .env.compose.example .env
 
 Keep `POSTGRES_PASSWORD` hex, because it is placed inside the database URL. Never commit `.env`.
 
+`CONSOLE_API_BASE_URL` in that file is the API address baked into the console when the proxy image is built. The template sets `http://127.0.0.1:8000`, the same address the steps below tell you to open. Rebuild the proxy after you change it.
+
 **2. Build the sandbox images and start the stack.**
 
 ```bash
@@ -222,7 +224,7 @@ docker compose exec api1 python scripts/approve_current_tools.py
 
 The key is printed once. Keep it in a password manager. Filesystem tools are not approved by the script. Sync them with `POST /api/pins/sync` and approve each one you want through the Tool Pinning view or `POST /api/pins/{tool_name}/approve`.
 
-**4. Open the console** at http://127.0.0.1:8000/console and paste the admin key.
+**4. Open the console** at http://127.0.0.1:8000/console and paste the admin key. The connect screen calls `CONSOLE_API_BASE_URL`. With the template value, that call stays on the same origin as the page.
 
 **5. Turn on the LLM features (optional).** The agents, the AI scanner and the analyst need a model. Install [Ollama](https://ollama.com) on the host, pull the model and load it into memory before the first request so the first call doesn't time out:
 
@@ -327,8 +329,9 @@ The API reads `api/.env` locally and the root `.env` under Compose. Templates: [
 | `MCP_SELF_API_KEY` | unset | Key with `agent:run` used only by the `/api/status` probe |
 | `AUDIT_RETENTION_DAYS` | `90` | How long audit rows are kept |
 | `HSTS_MAX_AGE_S` | `0` | Set above 0 only once the server is behind HTTPS |
+| `CONSOLE_API_BASE_URL` | `http://127.0.0.1:8000` | API address Compose passes into the console build. Use the same origin as the page you open, then rebuild the proxy |
 
-The frontend build reads `VITE_API_BASE_URL`. Don't put API keys in any `VITE_` variable; the console asks for the key at runtime and keeps it in `sessionStorage` for that tab.
+Compose passes `CONSOLE_API_BASE_URL` into the proxy image build. The frontend Dockerfile publishes it to Vite as `VITE_CONSOLE_API_URL` and `VITE_API_BASE_URL`. Don't put API keys in any `VITE_` variable; the console asks for the key at runtime and keeps it in `sessionStorage` for that tab.
 
 ## API and scopes
 
