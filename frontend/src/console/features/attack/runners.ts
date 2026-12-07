@@ -208,14 +208,24 @@ export async function runPinBlock(): Promise<AttackResult> {
 }
 
 export async function runPathTraversal(): Promise<AttackResult> {
-  const raw = await consoleApi.rawRequest(`/api/notes/${encodeURIComponent('../secret')}`, 'GET');
+  const raw = await consoleApi.rawRequest(`/api/notes/${encodeURIComponent('..\\secret')}`, 'GET');
+  const message = errorOf(raw.body).message;
+  if (raw.status === 400) {
+    return finish(
+      raw,
+      'The server rejected the note name and logged the denied request in Live Audit (invalid_note_name).',
+      {
+        stage: 'rejected: invalid note name',
+        stageColor: 'var(--c-deny)',
+      },
+    );
+  }
   if (raw.status === 404) {
     return finish(raw, 'The server did not return a note.', {
       stage: 'rejected: path outside notes store',
       stageColor: 'var(--c-deny)',
     });
   }
-  const message = errorOf(raw.body).message;
   return finish(raw, message
     ? `HTTP ${raw.status}: ${message}`
     : `HTTP ${raw.status}.`);
