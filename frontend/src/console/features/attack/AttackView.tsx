@@ -101,10 +101,15 @@ const LAB_ATTACKS: AttackStep[] = [
 function ResultPanel({ result }: { result: AttackResult }) {
   const err = errorOf(result.body);
   const allowed = result.status >= 200 && result.status < 300;
+  const neutral = result.status === 0 && result.stageColor === 'var(--c-info)';
+  const panelClass = neutral ? '' : allowed ? 'result-allow' : 'result-deny';
+  const codeClass = neutral ? '' : allowed ? 'tone-allow' : 'tone-deny';
   return (
-    <div className={`result-panel ${allowed ? 'result-allow' : 'result-deny'}`} aria-live="polite" role="status">
+    <div className={`result-panel ${panelClass}`.trim()} aria-live="polite" role="status">
       <div className="result-status">
-        <span className={`mono result-code ${allowed ? 'tone-allow' : 'tone-deny'}`}>HTTP {result.status}</span>
+        <span className={`mono result-code ${codeClass}`.trim()}>
+          {result.status > 0 ? `HTTP ${result.status}` : 'Skipped'}
+        </span>
         <span className="badge result-stage" style={{ color: result.stageColor, borderColor: result.stageColor }}>
           {result.stage}
         </span>
