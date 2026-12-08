@@ -18,7 +18,13 @@ from app.auth.dependencies import authorize_route, get_principal
 from app.auth.principal import Principal
 from app.database import async_session_maker
 from app.models.audit_events import AUDIT_DECISION_ALLOWED, AUDIT_DECISION_DENIED
-from app.repos.api_keys import list_for_client, revoke
+from app.repos.api_keys import (
+    count_active_admin_keys,
+    get_by_id,
+    is_active_admin,
+    list_for_client,
+    revoke,
+)
 from app.repos.errors import ApiKeyNotFoundError
 from app.services.api_keys import generate_api_key
 
@@ -199,7 +205,54 @@ async def revoke_api_key(
     key_id: str,
     principal: Annotated[Principal, Depends(get_principal)] = None,
 ):
+    if principal is not None and key_id == principal.api_key_id:
+        await _record_key_event(
+            action=ACTION_KEY_REVOKE,
+            decision=AUDIT_DECISION_DENIED,
+            status=STATUS_DENIED,
+            reason="self_revoke",
+            status_code=409,
+            error_code="CONFLICT",
+            principal=principal,
+        )
+        raise HTTPException(
+            status_code=409,
+            detail="You cannot revoke the key you are signed in with.",
+        )
+
     async with async_session_maker() as session:
+        target = await get_by_id(session, key_id)
+        if target is None:
+            await _record_key_event(
+                action=ACTION_KEY_REVOKE,
+                decision=AUDIT_DECISION_DENIED,
+                status=STATUS_DENIED,
+                reason="not_found",
+                status_code=404,
+                error_code="NOT_FOUND",
+                principal=principal,
+            )
+            raise HTTPException(status_code=404, detail="API key not found")
+
+        if is_active_admin(target):
+            remaining_admins = await count_active_admin_keys(
+                session, exclude_key_id=target.id
+            )
+            if remaining_admins == 0:
+                await _record_key_event(
+                    action=ACTION_KEY_REVOKE,
+                    decision=AUDIT_DECISION_DENIED,
+                    status=STATUS_DENIED,
+                    reason="last_admin_key",
+                    status_code=409,
+                    error_code="CONFLICT",
+                    principal=principal,
+                )
+                raise HTTPException(
+                    status_code=409,
+                    detail="Cannot revoke the last active admin key.",
+                )
+
         try:
             api_key = await revoke(session, key_id)
             await session.commit()
