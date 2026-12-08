@@ -78,12 +78,25 @@ function dedupeEvents(events: AuditEvent[]): AuditEvent[] {
 }
 
 const ACTION_OPTIONS = [
-  '', 'auth.allow', 'auth.deny', 'tool.call', 'tool.result',
-  'mcp.tools_call', 'tool.pin.approve', 'tool.pin.revoke',
+  '', 'auth.allow', 'auth.deny', 'key.create', 'key.revoke',
+  'tool.call', 'tool.result', 'mcp.tools_call',
+  'tool.pin.approve', 'tool.pin.revoke',
   'tool.pin.deny', 'tool.pin.drift', 'tool.pin.unapproved',
   'tool.scan.completed', 'tool.scan.finding', 'tool.scan.manual',
   'tool.scan.finding.resolved', 'tool.output.injection', 'rate_limit.deny',
 ];
+
+const ACTION_OPTION_LABELS: Record<string, string> = {
+  'key.create': 'key.create (Key created)',
+  'key.revoke': 'key.revoke (Key revoked)',
+};
+
+function actionLabel(evt: AuditEvent): string | null {
+  const denied = evt.decision === 'denied' || evt.status === 'denied';
+  if (evt.action === 'key.create') return denied ? 'Key create denied' : 'Key created';
+  if (evt.action === 'key.revoke') return denied ? 'Key revoke denied' : 'Key revoked';
+  return null;
+}
 
 const JSON_TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g;
 
@@ -135,6 +148,7 @@ function AuditRow({
   onToggle: () => void;
 }) {
   const denied = evt.decision === 'denied' || evt.status === 'denied';
+  const label = actionLabel(evt);
   const detailId = `audit-detail-${evt.id}`;
   return (
     <>
@@ -173,6 +187,11 @@ function AuditRow({
           <span className={`mono ${auditRowClass(evt)}`} style={{ fontSize: 11 }}>
             {evt.action}
           </span>
+          {label && (
+            <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--c-text-dim)' }}>
+              {label}
+            </span>
+          )}
         </td>
         <td>
           <span className={`badge ${decisionBadgeClass(evt.decision)}`}>
@@ -473,7 +492,7 @@ function AuditViewInner({ offline: _offline }: AuditViewProps) {
               style={{ fontSize: 11 }}
             >
               {ACTION_OPTIONS.map(a => (
-                <option key={a} value={a}>{a || '— any —'}</option>
+                <option key={a} value={a}>{ACTION_OPTION_LABELS[a] ?? (a || '— any —')}</option>
               ))}
             </select>
           </div>
@@ -601,6 +620,11 @@ function AuditViewInner({ offline: _offline }: AuditViewProps) {
             <DetailRow label="Timestamp">{fmtDatetime(selected.created_at)}</DetailRow>
             <DetailRow label="Action">
               <span className={`mono ${auditRowClass(selected)}`}>{selected.action}</span>
+              {actionLabel(selected) && (
+                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--c-text-dim)' }}>
+                  {actionLabel(selected)}
+                </span>
+              )}
             </DetailRow>
             <DetailRow label="Decision">
               <span className={`badge ${decisionBadgeClass(selected.decision)}`}>{selected.decision}</span>
