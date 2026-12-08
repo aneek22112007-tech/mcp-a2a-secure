@@ -95,6 +95,7 @@ export function useCreateKey() {
     mutationFn: (req: ApiKeyCreateRequest) => consoleApi.createKey(req),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['keys'] });
+      qc.invalidateQueries({ queryKey: ['keys-all'] });
     },
   });
 }
@@ -105,6 +106,7 @@ export function useRevokeKey() {
     mutationFn: (keyId: string) => consoleApi.revokeKey(keyId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['keys'] });
+      qc.invalidateQueries({ queryKey: ['keys-all'] });
     },
   });
 }

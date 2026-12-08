@@ -26,6 +26,7 @@ function KeysViewInner({ offline, clientIds }: KeysViewProps) {
   const [rawKey, setRawKey] = useState<string | null>(null);
   const [rawKeyCopied, setRawKeyCopied] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ApiKey | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ key_prefix: string; status: number; label: string } | null>(null);
 
   // Form state
@@ -67,6 +68,7 @@ function KeysViewInner({ offline, clientIds }: KeysViewProps) {
       toast.error('Client ID and name are required.');
       return;
     }
+    setActionError(null);
     try {
       const res = await createKey.mutateAsync({
         client_id: formClientId,
@@ -79,17 +81,22 @@ function KeysViewInner({ offline, clientIds }: KeysViewProps) {
       setFormScopes([]);
       toast.success(`Key created: ${res.key_prefix}…`);
     } catch (err: unknown) {
-      toast.error((err as Error).message ?? 'Failed to create key');
+      const msg = err instanceof Error && err.message ? err.message : 'Failed to create key';
+      setActionError(msg);
+      toast.error(msg);
     }
   };
 
   const handleRevoke = async () => {
     if (offline || !revokeTarget) return;
+    setActionError(null);
     try {
       await revokeKey.mutateAsync(revokeTarget.id);
       toast.success(`Key ${revokeTarget.key_prefix}… revoked`);
     } catch (err: unknown) {
-      toast.error((err as Error).message ?? 'Failed to revoke key');
+      const msg = err instanceof Error && err.message ? err.message : 'Failed to revoke key';
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setRevokeTarget(null);
     }
@@ -194,6 +201,30 @@ function KeysViewInner({ offline, clientIds }: KeysViewProps) {
               Dismiss (loses the key)
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Inline action error */}
+      {actionError && (
+        <div
+          className="panel"
+          style={{
+            padding: '10px 14px',
+            border: '1px solid var(--c-deny)',
+            display: 'flex',
+            gap: 10,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+          role="alert"
+        >
+          <span style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: 'var(--c-deny)' }}>
+            <AlertTriangle size={14} aria-hidden />
+            <span>{actionError}</span>
+          </span>
+          <button className="btn btn-ghost btn-sm" onClick={() => setActionError(null)}>
+            Dismiss
+          </button>
         </div>
       )}
 

@@ -6,7 +6,7 @@ and it does not log the hash.
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.api_keys import ApiKey
@@ -37,6 +37,42 @@ async def create(
     session.add(api_key)
     await session.flush()
     return api_key
+
+
+async def get_by_id(session: AsyncSession, api_key_id: str) -> ApiKey | None:
+    if not isinstance(api_key_id, str) or not api_key_id:
+        return None
+    return await session.get(ApiKey, api_key_id)
+
+
+def is_active_admin(api_key: ApiKey, *, now: datetime | None = None) -> bool:
+    """Return True when ``api_key`` has admin scope and is not revoked or expired."""
+
+    if api_key.revoked_at is not None:
+        return False
+    check_now = as_utc(now) if now is not None else datetime.now(UTC)
+    if api_key.expires_at is not None and as_utc(api_key.expires_at) <= check_now:
+        return False
+    return "admin" in (api_key.scopes or [])
+
+
+async def count_active_admin_keys(
+    session: AsyncSession,
+    *,
+    exclude_key_id: str | None = None,
+    now: datetime | None = None,
+) -> int:
+    """Count unrevoked, unexpired keys carrying the ``admin`` scope."""
+
+    check_now = as_utc(now) if now is not None else datetime.now(UTC)
+    statement = select(ApiKey.id, ApiKey.scopes).where(
+        ApiKey.revoked_at.is_(None),
+        or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > check_now),
+    )
+    if exclude_key_id is not None:
+        statement = statement.where(ApiKey.id != exclude_key_id)
+    result = await session.execute(statement)
+    return sum(1 for _id, scopes in result.all() if scopes and "admin" in scopes)
 
 
 async def get_by_prefix(session: AsyncSession, key_prefix: str) -> ApiKey | None:

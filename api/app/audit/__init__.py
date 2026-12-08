@@ -3,6 +3,8 @@
 from app.audit.events import (
     ACTION_AUTH_ALLOW,
     ACTION_AUTH_DENY,
+    ACTION_KEY_CREATE,
+    ACTION_KEY_REVOKE,
     ACTION_MCP_TOOLS_CALL,
     ACTION_TOOL_CALL,
     ACTION_TOOL_PIN_APPROVE,
@@ -33,6 +35,8 @@ from app.audit.stream import audit_broadcaster
 __all__ = [
     "ACTION_AUTH_ALLOW",
     "ACTION_AUTH_DENY",
+    "ACTION_KEY_CREATE",
+    "ACTION_KEY_REVOKE",
     "ACTION_MCP_TOOLS_CALL",
     "ACTION_TOOL_CALL",
     "ACTION_TOOL_PIN_APPROVE",

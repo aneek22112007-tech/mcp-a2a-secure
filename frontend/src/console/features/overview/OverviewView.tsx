@@ -473,6 +473,20 @@ function eventKind(evt: AuditEvent): { icon: typeof Activity; tone: Tone; title:
   const a = evt.action;
   if (evt.status_code === 429 || a.startsWith('rate_limit')) return { icon: Timer, tone: 'warn', title: 'Rate limit hit' };
   if (a.startsWith('tool.output.injection') || a.startsWith('guard')) return { icon: ShieldAlert, tone: 'warn', title: 'Injection guard triggered' };
+  if (a === 'key.create') {
+    return {
+      icon: KeyRound,
+      tone: evt.decision === 'denied' ? 'deny' : 'info',
+      title: evt.decision === 'denied' ? 'API key creation denied' : 'API key created',
+    };
+  }
+  if (a === 'key.revoke') {
+    return {
+      icon: KeyRound,
+      tone: evt.decision === 'denied' ? 'deny' : 'info',
+      title: evt.decision === 'denied' ? 'API key revoke denied' : 'API key revoked',
+    };
+  }
   if (a.startsWith('auth')) return { icon: KeyRound, tone: evt.decision === 'denied' ? 'deny' : 'info', title: evt.decision === 'denied' ? 'Authentication rejected' : 'Key authenticated' };
   if (a.startsWith('tool.pin') || a.includes('pin')) return { icon: Pin, tone: evt.decision === 'denied' ? 'deny' : 'info', title: evt.decision === 'denied' ? 'Blocked by pin gate' : 'Pin updated' };
   const failed = evt.decision === 'error' || (evt.status_code != null && evt.status_code >= 500);
