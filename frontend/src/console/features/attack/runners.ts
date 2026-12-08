@@ -177,20 +177,39 @@ function pinTarget(pins: ToolPin[]): ToolPin | undefined {
     ?? pins.find(pin => pin.status !== 'approved');
 }
 
-function pinArgs(name: string): Record<string, unknown> {
-  if (name === 'write_note') return { name: 'pin-probe', content: 'probe' };
-  if (name === 'read_note') return { name: 'pin-probe' };
-  if (name === 'list_notes') return {};
-  return {};
-}
-
 export async function runPinBlock(): Promise<AttackResult> {
   const pins = await consoleApi.listPins();
   const target = pinTarget(pins.items);
-  const tool = target?.tool_name ?? 'write_note';
-  const raw = await consoleApi.mcpToolsCall(tool, pinArgs(tool), getApiKey() ?? '');
-  let result = finish(raw, `tools/call ${tool} returned HTTP ${raw.status}.`);
-  if (raw.status === 403 && !result.pinReason) {
+  if (!target) {
+    return finish(
+      {
+        status: 0,
+        headers: {},
+        body: {
+          mode: pins.mode,
+          approved_tools: pins.items.length,
+          message: 'All tools are approved, nothing to test.',
+        },
+        ok: false,
+      },
+      'All tools are approved, nothing to test.',
+      {
+        stage: 'Nothing to test',
+        stageColor: 'var(--c-info)',
+      },
+    );
+  }
+
+  const tool = target.tool_name;
+  const raw = await consoleApi.mcpToolsCall(tool, {}, getApiKey() ?? '');
+  const errMsg = errorOf(raw.body).message;
+  let result = finish(
+    raw,
+    errMsg
+      ? `tools/call ${tool} returned HTTP ${raw.status}: ${errMsg}`
+      : `tools/call ${tool} returned HTTP ${raw.status}.`,
+  );
+  if (raw.status === 403 && result.stage === 'Pin gate' && !result.pinReason) {
     const reason = await pinReasonFromAudit(tool);
     if (reason) {
       result = {
@@ -198,24 +217,37 @@ export async function runPinBlock(): Promise<AttackResult> {
         stage: 'Pin gate',
         stageColor: 'var(--c-deny)',
         pinReason: reason,
-        summary: `tools/call ${tool} returned 403. Audit reason: ${reason}.`,
+        summary: `tools/call ${tool} returned 403 ("${errMsg ?? 'Tool is not approved.'}"). Audit reason: ${reason}.`,
       };
     }
   } else if (result.pinReason) {
-    result = { ...result, summary: `tools/call ${tool} returned 403. Reason: ${result.pinReason}.` };
+    result = {
+      ...result,
+      summary: `tools/call ${tool} returned 403 ("${errMsg ?? 'Tool is not approved.'}"). Reason: ${result.pinReason}.`,
+    };
   }
   return result;
 }
 
 export async function runPathTraversal(): Promise<AttackResult> {
-  const raw = await consoleApi.rawRequest(`/api/notes/${encodeURIComponent('../secret')}`, 'GET');
+  const raw = await consoleApi.rawRequest(`/api/notes/${encodeURIComponent('..\\secret')}`, 'GET');
+  const message = errorOf(raw.body).message;
+  if (raw.status === 400) {
+    return finish(
+      raw,
+      'The server rejected the note name and logged the denied request in Live Audit (invalid_note_name).',
+      {
+        stage: 'rejected: invalid note name',
+        stageColor: 'var(--c-deny)',
+      },
+    );
+  }
   if (raw.status === 404) {
     return finish(raw, 'The server did not return a note.', {
       stage: 'rejected: path outside notes store',
       stageColor: 'var(--c-deny)',
     });
   }
-  const message = errorOf(raw.body).message;
   return finish(raw, message
     ? `HTTP ${raw.status}: ${message}`
     : `HTTP ${raw.status}.`);

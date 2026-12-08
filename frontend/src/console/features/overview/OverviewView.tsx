@@ -379,7 +379,8 @@ export function OverviewView({ offline }: OverviewProps) {
           {ATTACK_SEQUENCE.map((step, i) => {
             const result = demoResults[step.id];
             const active = demoRunning === step.id;
-            const state = active ? 'running' : result ? (result.ok ? 'ok' : 'stopped') : 'idle';
+            const neutral = Boolean(result && result.status === 0 && result.stageColor === 'var(--c-info)');
+            const state = active ? 'running' : result ? (result.ok ? 'ok' : neutral ? 'idle' : 'stopped') : 'idle';
             return (
               <li key={step.id} className={`demo-item demo-${state}`} aria-current={active ? 'step' : undefined}>
                 <span className="demo-num" aria-hidden>{i + 1}</span>
@@ -388,7 +389,7 @@ export function OverviewView({ offline }: OverviewProps) {
                   {result && (
                     <p className="demo-result">
                       <span className="badge result-stage" style={{ color: result.stageColor, borderColor: result.stageColor }}>{result.stage}</span>
-                      <span className="mono">HTTP {result.status}</span>
+                      <span className="mono">{result.status > 0 ? `HTTP ${result.status}` : 'Skipped'}</span>
                       {result.pinReason && <span className="mono">{result.pinReason}</span>}
                       <span className="demo-summary">{result.summary}</span>
                     </p>
