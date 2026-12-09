@@ -51,6 +51,16 @@ const NAV_ITEMS: NavItem[] = [
 
 const COLLAPSE_KEY = 'mcpg.console.rail-collapsed';
 const DENSITY_KEY = 'mcpg.console.density';
+const NARROW_MQ = '(max-width: 768px)';
+
+function isNarrowScreen(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia(NARROW_MQ).matches;
+}
+
+function storedRailCollapsed(): boolean {
+  if (isNarrowScreen()) return true;
+  try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
+}
 
 function isTypingTarget(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -133,9 +143,8 @@ export function ConsoleShell({
   backendUp,
   children,
 }: ShellProps) {
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
-  });
+  const [narrow, setNarrow] = useState(isNarrowScreen);
+  const [collapsed, setCollapsed] = useState(storedRailCollapsed);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [density, setDensity] = useState<'comfortable' | 'compact'>(() => {
     try { return localStorage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable'; } catch { return 'comfortable'; }
@@ -153,14 +162,31 @@ export function ConsoleShell({
   const base = getApiBase();
   const pendingG = useRef<number>(0);
   const mainRef = useRef<HTMLElement>(null);
+  const railToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     try { localStorage.setItem(DENSITY_KEY, density); } catch { /* storage blocked */ }
   }, [density]);
 
   useEffect(() => {
+    const mq = window.matchMedia(NARROW_MQ);
+    const apply = () => {
+      const nextNarrow = mq.matches;
+      setNarrow(nextNarrow);
+      if (nextNarrow) {
+        setCollapsed(true);
+        return;
+      }
+      try { setCollapsed(localStorage.getItem(COLLAPSE_KEY) === '1'); } catch { setCollapsed(false); }
+    };
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
+  useEffect(() => {
+    if (narrow) return;
     try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch { /* storage blocked */ }
-  }, [collapsed]);
+  }, [collapsed, narrow]);
 
   const hasScope = (scope?: string) => {
     if (!scope) return true;
@@ -178,6 +204,10 @@ export function ConsoleShell({
   const go = (id: ViewId) => {
     onViewChange(id);
     mainRef.current?.scrollTo({ top: 0 });
+    if (isNarrowScreen()) {
+      setCollapsed(true);
+      mainRef.current?.focus();
+    }
   };
 
   const refreshAll = () => {
@@ -225,6 +255,12 @@ export function ConsoleShell({
       if (k === 'g') { pendingG.current = Date.now(); return; }
       if (e.key === '/') { e.preventDefault(); setPaletteOpen(true); return; }
       if (e.key === '?') { e.preventDefault(); setHelpOpen(true); return; }
+      if (e.key === 'Escape' && isNarrowScreen() && !collapsed) {
+        e.preventDefault();
+        setCollapsed(true);
+        railToggleRef.current?.focus();
+        return;
+      }
       if (e.key === '[') { e.preventDefault(); setCollapsed(v => !v); return; }
       if (k === 'r' && !e.shiftKey) { e.preventDefault(); refreshAll(); }
     };
@@ -241,7 +277,24 @@ export function ConsoleShell({
       <a href="#main-content" className="skip-link">Skip to content</a>
 
       <div className="shell-body">
-        <nav className="rail" aria-label="Main navigation">
+        {narrow && !collapsed && (
+          <button
+            type="button"
+            className="rail-backdrop"
+            aria-label="Close navigation"
+            onClick={() => {
+              setCollapsed(true);
+              railToggleRef.current?.focus();
+            }}
+          />
+        )}
+        <nav
+          id="console-rail"
+          className="rail"
+          aria-label="Main navigation"
+          aria-hidden={narrow && collapsed ? true : undefined}
+          inert={narrow && collapsed ? true : undefined}
+        >
           <div className="rail-head">
             <EnvSelector
               base={base}
@@ -329,9 +382,12 @@ export function ConsoleShell({
           <SubHeader
             leading={(
               <button
+                ref={railToggleRef}
                 className="subheader-toggle"
                 onClick={() => setCollapsed(value => !value)}
                 aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+                aria-expanded={!collapsed}
+                aria-controls="console-rail"
                 title={collapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
               >
                 <PanelLeft size={15} aria-hidden />
