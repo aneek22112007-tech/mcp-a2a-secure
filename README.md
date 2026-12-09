@@ -1,5 +1,16 @@
 # MCP Guard
 
+[![CI](https://github.com/aneek22112007-tech/mcp-a2a-secure/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aneek22112007-tech/mcp-a2a-secure/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+## Try it
+
+- [Live site](https://mcpguard-aneek.duckdns.org)
+- [Console](https://mcpguard-aneek.duckdns.org/console)
+- [MCP endpoint](https://mcpguard-aneek.duckdns.org/mcp/)
+
+On every pull request, CI runs Ruff and pytest (60% coverage floor) for the API, builds, lints, typechecks and tests the frontend, runs pip-audit, npm audit at high severity and a gitleaks secret scan, checks the Compose file, and builds the API image.
+
 MCP Guard is a security gateway for [Model Context Protocol](https://modelcontextprotocol.io) (MCP) tools. It is a FastAPI service that hosts an MCP server at `/mcp/` and a REST API, and every request has to get past a scoped API key check, tool pinning, a tool-poisoning scanner and a prompt-injection check on tool output before anything comes back to the caller. Tools run in a locked-down Docker container, and every decision lands in an append-only audit log. Most MCP servers trust anyone who can reach them. We wanted one place that decides who is calling, which tools they can touch and whether a tool's description or output is trying to manipulate the model, and then we put our own LLM agents behind the same checks so an agent only gets what its key allows.
 
 <p align="center">
