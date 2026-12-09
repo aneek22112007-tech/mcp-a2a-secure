@@ -37,7 +37,7 @@
         }
     }
 
-    @api path /api/* /health /ready
+    @api path /api /api/* /health /ready
     handle @api {
         reverse_proxy api1:8000 api2:8000 {
             lb_policy least_conn
@@ -56,6 +56,16 @@
                 max_conns_per_host 160
             }
         }
+    }
+
+    # Dotfiles and sensitive names must not fall through to the app HTML.
+    # /.well-known stays on the static handler.
+    @hidden {
+        not path /.well-known /.well-known/*
+        path_regexp `(?:^|/)\.[^/]+|\.(?:env|bak|sql|log)$|^/docker-compose|^/Caddyfile$`
+    }
+    handle @hidden {
+        respond "" 404
     }
 
     handle {
