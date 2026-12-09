@@ -10,7 +10,7 @@
 
 ### Simple explanation
 
-Imagine you have a smart AI assistant (like Claude or ChatGPT). You want it to read your files, write notes, or search your database. Without MCP, every AI app would connect to these systems in its own custom, incompatible way.
+Imagine you have an AI assistant. You want it to read your files, write notes, or search your database. Without MCP, every AI app would connect to these systems in its own custom, incompatible way.
 
 **MCP (Model Context Protocol)** is a standard that says: *"Here is a universal language for AI models to discover and call tools, read resources, and use prompts — regardless of which AI and which tool you are using."*
 
@@ -42,7 +42,7 @@ This project uses **both**: MCP for AI/Inspector access, REST (FastAPI) for the 
 ## 2. Core MCP Concepts
 
 ### MCP Host
-The **Host** is the environment that runs MCP clients. Examples: Claude Desktop, Cursor, the official MCP Inspector.  
+The **Host** is the environment that runs MCP clients. Examples: a desktop AI client or the official MCP Inspector.  
 *In this project:* The MCP Inspector (`npx @modelcontextprotocol/inspector`) is the host during development.
 
 ### MCP Client
@@ -502,7 +502,7 @@ Both paths call `run_tool`. With `SANDBOX_NOTES_SOURCE=volume:<name>`, Compose s
 
 ## 12. Why MCP is Useful in This Project
 
-1. **Standardised tool interface** — any MCP-compatible AI (Claude, GPT, Gemini) can connect and use the notes tools without custom integration.
+1. **Standardised tool interface** — an MCP-compatible model can connect and use the notes tools without custom integration.
 2. **Discoverability** — `tools/list` exposes all capabilities with schemas. The AI does not need documentation.
 3. **Schema-validated input** — FastMCP generates JSON Schema from Python type hints. The MCP client validates inputs before calling the tool.
 4. **Inspector support** — the official MCP Inspector provides a zero-code way to test every tool.
