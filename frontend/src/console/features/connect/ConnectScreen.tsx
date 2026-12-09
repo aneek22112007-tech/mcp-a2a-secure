@@ -93,7 +93,7 @@ export function ConnectScreen({ onConnected }: ConnectProps) {
                 className="input input-mono"
                 value={baseUrl}
                 onChange={event => handleBaseChange(event.target.value)}
-                placeholder="https://mcp-guard-api.onrender.com"
+                placeholder="https://your-server.example"
                 aria-label="Backend base URL"
               />
             </span>

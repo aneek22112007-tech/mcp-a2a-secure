@@ -18,7 +18,7 @@
 
   --c-text:       #111114;
   --c-text-muted: #52525B;
-  --c-text-dim:   #8A8A93;
+  --c-text-dim:   var(--c-text-dim-light);
 
   --c-amber:      #FF6A3D;
   --c-amber-dim:  #FFE9E0;
@@ -58,7 +58,7 @@
 .mcpg-console .rail {
   --c-surface: #17171B; --c-surface-2: #1D1D22; --c-surface-3: #26262C;
   --c-border: #222228; --c-border-2: #2E2E35;
-  --c-text: #F4F4F5; --c-text-muted: #A1A1AA; --c-text-dim: #71717A;
+  --c-text: #F4F4F5; --c-text-muted: #A1A1AA; --c-text-dim: var(--c-text-dim-dark);
   background: #0C0C0E; color: var(--c-text);
 }
 .mcpg-console .ws-logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg, #FF8A5C, #FF5A26); color: #1A0B05; }
@@ -312,7 +312,14 @@
 .mcpg-console .health-pill { color: var(--c-text-muted); }
 .mcpg-console .pipeline-node { background: var(--c-surface-2); border-color: var(--c-border-2); color: var(--c-text); }
 .mcpg-console .divider { background: var(--c-border); }
-.mcpg-console .text-link, .mcpg-console a.text-link { color: #E5531F; }
+.mcpg-console .text-link,
+.mcpg-console a.text-link,
+.mcpg-console .achat-fresh,
+.mcpg-console .achat-link:not(:disabled) { color: var(--c-link); }
+.mcpg-console .rail .text-link,
+.mcpg-console .rail a.text-link,
+.mcpg-console .command-band .text-link,
+.mcpg-console .command-band a.text-link { color: var(--c-link-on-dark); }
 .mcpg-console .mcp-warn { color: #B45309; }
 .mcpg-console .roadmap-row { border-color: #F0EEE9; }
 .mcpg-console .result-panel { background: var(--c-surface-2); border-color: var(--c-border); }
@@ -411,3 +418,241 @@
    document, which makes the page itself scroll past the fixed-height shell. */
 .mcpg-console { position: relative; }
 .mcpg-console .shell-main { position: relative; }
+
+/* Phone and small tablet (360, 390, 768). Desktop rules above stay as they are. */
+@media (max-width: 768px) {
+  .connect-screen {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 24px 16px;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-x: clip;
+    overflow-y: auto;
+  }
+  .connect-card {
+    box-sizing: border-box;
+    width: min(420px, 100%);
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    margin-block: auto;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .connect-screen .connect-form,
+  .connect-screen .field,
+  .connect-screen .field-row,
+  .connect-screen .input,
+  .connect-screen .page-sub,
+  .connect-screen .mono,
+  .connect-screen .connect-foot {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .connect-screen .input { width: 100%; }
+  .connect-screen .page-sub,
+  .connect-screen .mono,
+  .connect-screen .connect-foot { overflow-wrap: anywhere; }
+
+  .mcpg-console,
+  .mcpg-console .shell-body,
+  .mcpg-console .shell-main,
+  .mcpg-console .console-page {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mcpg-console .shell-body { position: relative; overflow-x: clip; }
+  .mcpg-console .shell-main,
+  .mcpg-console .scroll-y { overflow-x: hidden; }
+  .mcpg-console .console-page { padding: 16px 16px 32px; overflow-x: clip; }
+
+  .mcpg-console .subheader {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 48px;
+    max-width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    column-gap: 8px;
+    row-gap: 8px;
+    padding: 8px 12px;
+    overflow: visible;
+  }
+  .mcpg-console .subheader > .subheader-toggle { flex: 0 0 auto; }
+  .mcpg-console .subheader > nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .mcpg-console .crumbs { min-width: 0; max-width: 100%; }
+  .mcpg-console .subheader-right {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mcpg-console .subheader-right > .btn,
+  .mcpg-console .subheader-right > .seg { flex: 0 0 auto; }
+  .mcpg-console .subheader .badge,
+  .mcpg-console .subheader .updated {
+    flex: 1 1 140px;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  .mcpg-console .rail,
+  .mcpg-console.is-collapsed .rail {
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(280px, calc(100% - 48px));
+    max-width: calc(100% - 48px);
+    transform: translateX(-105%);
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .mcpg-console:not(.is-collapsed) .rail {
+    transform: translateX(0);
+    pointer-events: auto;
+    overflow: auto;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  }
+  .rail-backdrop {
+    position: absolute;
+    z-index: 30;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: rgba(8, 8, 10, 0.48);
+    cursor: pointer;
+  }
+  .mcpg-console:not(.is-collapsed) .rail-btn span { display: inline; }
+  .mcpg-console:not(.is-collapsed) .rail-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .mcpg-console:not(.is-collapsed) .rail .ws-text,
+  .mcpg-console:not(.is-collapsed) .rail .kc-text,
+  .mcpg-console:not(.is-collapsed) .rail .sys-card {
+    display: flex;
+  }
+  .mcpg-console:not(.is-collapsed) .rail .ws-chevron,
+  .mcpg-console:not(.is-collapsed) .rail .rail-group-label,
+  .mcpg-console:not(.is-collapsed) .rail .rail-search > span {
+    display: inline;
+  }
+  .mcpg-console:not(.is-collapsed) .rail .rail-group-label { display: block; }
+  .mcpg-console:not(.is-collapsed) .menu-workspace > .menu-trigger,
+  .mcpg-console:not(.is-collapsed) .menu-keycard > .menu-trigger,
+  .mcpg-console:not(.is-collapsed) .rail-search {
+    justify-content: flex-start;
+    padding: 0 8px;
+  }
+
+  .mcpg-console .stepper { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .mcpg-console .step { min-width: 0; padding-right: 0; }
+  .mcpg-console .step-line { display: none; }
+  .mcpg-console .step-name,
+  .mcpg-console .step-status,
+  .mcpg-console .pipeline-node {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mcpg-console .pipeline {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 100%;
+  }
+  .mcpg-console .pipeline-step {
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mcpg-console .pipeline-join { width: 1px; height: 10px; margin-left: 16px; }
+  .mcpg-console .pipeline-node { height: auto; min-height: 26px; max-width: 100%; }
+
+  .mcpg-console .page-header,
+  .mcpg-console .row-between,
+  .mcpg-console .home-head,
+  .mcpg-console .home-actions,
+  .mcpg-console .card-head,
+  .mcpg-console .panel-head,
+  .mcpg-console .explain-head,
+  .mcpg-console .achat-head,
+  .mcpg-console .tabs,
+  .mcpg-console .table-toolbar,
+  .mcpg-console .table-toolbar-left,
+  .mcpg-console .table-toolbar-right { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+  .mcpg-console .page-title { min-width: 0; overflow-wrap: anywhere; }
+  .mcpg-console .stat-grid,
+  .mcpg-console .stat-grid-3,
+  .mcpg-console .grid-1-1,
+  .mcpg-console .grid-2-1,
+  .mcpg-console .grid-3,
+  .mcpg-console .grid-3-1,
+  .mcpg-console .split-main,
+  .mcpg-console .split-uneven,
+  .mcpg-console .stat-row,
+  .mcpg-console .analyst-split,
+  .mcpg-console .demo-list,
+  .mcpg-console .table-filters,
+  .mcpg-console .kv-grid,
+  .mcpg-console .status-split { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .mcpg-console .summary-strip,
+  .mcpg-console .summary-strip-4,
+  .mcpg-console .summary-strip-6,
+  .mcpg-console .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+  .mcpg-console .facts > div { grid-template-columns: minmax(0, 1fr); }
+  .mcpg-console .command-band,
+  .mcpg-console .band-flow { min-width: 0; max-width: 100%; }
+  .mcpg-console .band-counters { flex-wrap: wrap; max-width: 100%; }
+  .mcpg-console .band-title,
+  .mcpg-console .band-sub { max-width: 100%; overflow-wrap: anywhere; }
+  .mcpg-console .data-table { width: 100%; max-width: 100%; table-layout: fixed; }
+  .mcpg-console .data-table th,
+  .mcpg-console .data-table td,
+  .mcpg-console .detail-body-flush .data-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mcpg-console .table-scroll,
+  .mcpg-console .table-card-body,
+  .mcpg-console .events-scroll,
+  .mcpg-console .shell-main .panel:has(> .data-table),
+  .mcpg-console .shell-main .panel:has(> div > .data-table) { overflow-x: hidden; max-width: 100%; }
+  .mcpg-console pre,
+  .mcpg-console .json-block,
+  .mcpg-console .cmd-block,
+  .mcpg-console .cmd-block code,
+  .mcpg-console .result-body,
+  .mcpg-console .mono {
+    max-width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-x: hidden;
+  }
+  .mcpg-console .modal-panel {
+    box-sizing: border-box;
+    max-width: calc(100% - 32px);
+  }
+  .mcpg-console .palette { width: min(620px, calc(100% - 24px)); }
+  .mcpg-console .drawer-panel { max-width: 100%; }
+  .mcpg-console .menu-pop { max-width: calc(100vw - 16px); box-sizing: border-box; }
+}
