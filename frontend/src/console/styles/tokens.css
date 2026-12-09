@@ -19,6 +19,12 @@
   --c-text-muted:  #A3A5A8;   /* muted, bright enough to read */
   --c-text-dim:    #8B8D90;   /* secondary */
 
+  /* v4 console text. Same hues as #8A8A93, #71717A, and #E5531F. */
+  --c-text-dim-light: #6E6E78; /* light panel */
+  --c-text-dim-dark:  #808089; /* dark sidebar */
+  --c-link:           #C34417; /* light panel */
+  --c-link-on-dark:   #E86435; /* dark sidebar */
+
   /* Accent */
   --c-amber:       #F2A33A;   /* signal amber — sparingly */
   --c-amber-dim:   #3D2A0C;   /* amber background */

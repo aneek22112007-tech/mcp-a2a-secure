@@ -18,7 +18,7 @@
 
   --c-text:       #111114;
   --c-text-muted: #52525B;
-  --c-text-dim:   #8A8A93;
+  --c-text-dim:   var(--c-text-dim-light);
 
   --c-amber:      #FF6A3D;
   --c-amber-dim:  #FFE9E0;
@@ -58,7 +58,7 @@
 .mcpg-console .rail {
   --c-surface: #17171B; --c-surface-2: #1D1D22; --c-surface-3: #26262C;
   --c-border: #222228; --c-border-2: #2E2E35;
-  --c-text: #F4F4F5; --c-text-muted: #A1A1AA; --c-text-dim: #71717A;
+  --c-text: #F4F4F5; --c-text-muted: #A1A1AA; --c-text-dim: var(--c-text-dim-dark);
   background: #0C0C0E; color: var(--c-text);
 }
 .mcpg-console .ws-logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(140deg, #FF8A5C, #FF5A26); color: #1A0B05; }
@@ -312,7 +312,14 @@
 .mcpg-console .health-pill { color: var(--c-text-muted); }
 .mcpg-console .pipeline-node { background: var(--c-surface-2); border-color: var(--c-border-2); color: var(--c-text); }
 .mcpg-console .divider { background: var(--c-border); }
-.mcpg-console .text-link, .mcpg-console a.text-link { color: #E5531F; }
+.mcpg-console .text-link,
+.mcpg-console a.text-link,
+.mcpg-console .achat-fresh,
+.mcpg-console .achat-link:not(:disabled) { color: var(--c-link); }
+.mcpg-console .rail .text-link,
+.mcpg-console .rail a.text-link,
+.mcpg-console .command-band .text-link,
+.mcpg-console .command-band a.text-link { color: var(--c-link-on-dark); }
 .mcpg-console .mcp-warn { color: #B45309; }
 .mcpg-console .roadmap-row { border-color: #F0EEE9; }
 .mcpg-console .result-panel { background: var(--c-surface-2); border-color: var(--c-border); }
