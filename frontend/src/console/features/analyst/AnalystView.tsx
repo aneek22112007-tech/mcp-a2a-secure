@@ -132,7 +132,7 @@ function toTurns(messages: Message[]): AnalystChatTurn[] {
 }
 
 export function AnalystView({ offline, scopes }: AnalystViewProps) {
-  const canAsk = scopes.includes('analyst:run');
+  const canAsk = scopes.includes('admin') || scopes.includes('analyst:run');
   const [kind, setKind] = useState('');
   const [severity, setSeverity] = useState('');
   const [scope, setScope] = useState<string>(OVERVIEW);
