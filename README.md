@@ -328,7 +328,7 @@ The API reads `api/.env` locally and the root `.env` under Compose. Templates: [
 | `A2A_SIGNING_KEY` | unset | HMAC key for delegation tokens. Without it each process makes a temporary key and logs a warning |
 | `MCP_SELF_API_KEY` | unset | Key with `agent:run` used only by the `/api/status` probe |
 | `AUDIT_RETENTION_DAYS` | `90` | How long audit rows are kept |
-| `HSTS_MAX_AGE_S` | `0` | Set above 0 only once the server is behind HTTPS |
+| `HSTS_MAX_AGE_S` | `0` | Strict-Transport-Security max-age in seconds for pages and API responses. One setting covers both. 0 omits the header. Set above 0 only once the public server has HTTPS |
 | `CONSOLE_API_BASE_URL` | `http://127.0.0.1:8000` | API address Compose passes into the console build. Use the same origin as the page you open, then rebuild the proxy |
 
 Compose passes `CONSOLE_API_BASE_URL` into the proxy image build. The frontend Dockerfile publishes it to Vite as `VITE_CONSOLE_API_URL` and `VITE_API_BASE_URL`. Don't put API keys in any `VITE_` variable; the console asks for the key at runtime and keeps it in `sessionStorage` for that tab.

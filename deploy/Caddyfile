@@ -84,6 +84,10 @@
             X-Frame-Options "DENY"
             -Server
         }
+        # Pages only. The API adds the same header itself, so proxied
+        # responses are left alone. 0 omits the header.
+        @hsts expression `{$HSTS_MAX_AGE_S:0} > 0`
+        header @hsts Strict-Transport-Security "max-age={$HSTS_MAX_AGE_S:0}; includeSubDomains"
         try_files {path} /index.html
         file_server
     }
