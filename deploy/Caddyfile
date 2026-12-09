@@ -37,7 +37,7 @@
         }
     }
 
-    @api path /api/* /health /ready
+    @api path /api /api/* /health /ready
     handle @api {
         reverse_proxy api1:8000 api2:8000 {
             lb_policy least_conn
@@ -58,6 +58,16 @@
         }
     }
 
+    # Dotfiles and sensitive names must not fall through to the app HTML.
+    # /.well-known stays on the static handler.
+    @hidden {
+        not path /.well-known /.well-known/*
+        path_regexp `(?:^|/)\.[^/]+|\.(?:env|bak|sql|log)$|^/docker-compose|^/Caddyfile$`
+    }
+    handle @hidden {
+        respond "" 404
+    }
+
     handle {
         root * /srv
         encode zstd gzip
@@ -74,6 +84,10 @@
             X-Frame-Options "DENY"
             -Server
         }
+        # Pages only. The API adds the same header itself, so proxied
+        # responses are left alone. 0 omits the header.
+        @hsts expression `{$HSTS_MAX_AGE_S:0} > 0`
+        header @hsts Strict-Transport-Security "max-age={$HSTS_MAX_AGE_S:0}; includeSubDomains"
         try_files {path} /index.html
         file_server
     }
