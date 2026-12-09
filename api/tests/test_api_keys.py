@@ -167,6 +167,43 @@ async def test_admin_api_endpoints(client_app, session: AsyncSession):
 
 
 @pytest.mark.anyio
+async def test_get_own_key_returns_caller_scopes(client_app, session: AsyncSession):
+    client = await create_client(session, name="Notes Client")
+    api_key, raw_key = await generate_api_key(
+        session=session,
+        client_id=client.id,
+        name="Notes reader",
+        scopes=["notes:write", "notes:read"],
+    )
+    await session.commit()
+
+    res = client_app.get(
+        "/api/keys/me",
+        headers={"Authorization": f"Bearer {raw_key}"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body == {
+        "id": api_key.id,
+        "name": "Notes reader",
+        "client_id": client.id,
+        "scopes": ["notes:read", "notes:write"],
+    }
+    text = res.text
+    assert raw_key not in text
+    assert api_key.key_prefix not in text
+    assert api_key.key_hash not in text
+    for forbidden in ("key_prefix", "key_hash", "raw_key", "prefix"):
+        assert forbidden not in text
+
+
+@pytest.mark.anyio
+async def test_get_own_key_requires_a_key(client_app):
+    res = client_app.get("/api/keys/me")
+    assert res.status_code == 401
+
+
+@pytest.mark.anyio
 async def test_api_key_scopes_validation(client_app, session: AsyncSession):
     client = await create_client(session, name="Test Client")
     _admin_key, raw_admin = await generate_api_key(

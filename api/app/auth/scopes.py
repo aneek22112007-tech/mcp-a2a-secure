@@ -71,6 +71,8 @@ ROUTE_SCOPES: dict[tuple[str, str], str | None] = {
     ("GET", "/ready"): None,
     ("POST", "/api/keys"): ADMIN,
     ("GET", "/api/keys"): ADMIN,
+    # No extra scope: any valid key. The handler authenticates with get_principal.
+    ("GET", "/api/keys/me"): None,
     ("DELETE", "/api/keys/{key_id}"): ADMIN,
     # A2A delegation endpoints
     ("POST", "/api/a2a/tasks/run"): AGENT_RUN,

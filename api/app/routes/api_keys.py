@@ -110,6 +110,31 @@ class ApiKeyListResponse(BaseModel):
     keys: list[ApiKeyResponse]
 
 
+class ApiKeySelfResponse(BaseModel):
+    """The caller's own key. Never includes the raw key, its hash, or its prefix."""
+
+    id: str
+    name: str
+    client_id: str
+    scopes: list[str]
+
+
+@router.get("/me", response_model=ApiKeySelfResponse)
+async def read_own_api_key(
+    principal: Annotated[Principal, Depends(get_principal)],
+) -> ApiKeySelfResponse:
+    async with async_session_maker() as session:
+        api_key = await get_by_id(session, principal.api_key_id)
+    if api_key is None:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return ApiKeySelfResponse(
+        id=principal.api_key_id,
+        name=api_key.name,
+        client_id=principal.client_id,
+        scopes=sorted(principal.scopes),
+    )
+
+
 @router.post("", response_model=ApiKeyCreateResponse, status_code=201)
 async def create_api_key(
     request: ApiKeyCreateRequest,

@@ -298,6 +298,14 @@ export interface ApiKeyListResponse {
   keys: ApiKey[];
 }
 
+/** Caller identity from GET /api/keys/me. The raw key and prefix are never included. */
+export interface OwnKeyResponse {
+  id: string;
+  name: string;
+  client_id: string;
+  scopes: string[];
+}
+
 export interface AuditEvent {
   id: string;
   created_at: string;
@@ -732,6 +740,10 @@ export const consoleApi = {
   // The admin key holds client_id which we read from the keys list itself.
   async listKeys(client_id: string): Promise<ApiKeyListResponse> {
     return apiFetch<ApiKeyListResponse>(`/api/keys?client_id=${encodeURIComponent(client_id)}`);
+  },
+
+  async getOwnKey(): Promise<OwnKeyResponse> {
+    return apiFetch<OwnKeyResponse>('/api/keys/me');
   },
 
   async createKey(req: ApiKeyCreateRequest): Promise<ApiKeyCreateResponse> {
@@ -1203,73 +1215,15 @@ export function createAuditStream(options: AuditStreamOptions): () => void {
   };
 }
 
-const SCOPE_PROBES: { scope: string; run: () => Promise<unknown> }[] = [
-  { scope: 'metrics:read', run: () => consoleApi.metrics() },
-  { scope: 'audit:read', run: () => consoleApi.listAudit({ limit: 1 }) },
-  // A key without analyst:run writes one real auth.deny row for this probe.
-  { scope: 'analyst:run', run: () => consoleApi.analystStatus() },
-  { scope: 'tools:read', run: () => consoleApi.listPins() },
-  { scope: 'scanner:read', run: () => consoleApi.listFindings({ limit: 1 }) },
-  { scope: 'sandbox:read', run: () => consoleApi.sandboxHealth() },
-  { scope: 'notes:read', run: () => consoleApi.listNotes() },
-  // A key without agent:run writes one real auth.deny audit row.
-  {
-    scope: 'agent:run',
-    run: async () => {
-      try {
-        return await consoleApi.getA2ATask('00000000-0000-0000-0000-000000000000');
-      } catch (err) {
-        if (err instanceof ConsoleApiError && err.status === 404) return null;
-        throw err;
-      }
-    },
-  },
-];
-
 export interface DetectedAccess {
   scopes: string[];
   clientId: string;
 }
 
-/**
- * Probe real endpoints. A 200 means the scope is present (admin satisfies every check).
- * A 403 means that scope is absent. There is no whoami route.
- */
+/** Read the caller's scopes from GET /api/keys/me. A 401 means the key was rejected. */
 export async function detectAccess(): Promise<DetectedAccess> {
-  const scopes: string[] = [];
-  const settled = await Promise.all(SCOPE_PROBES.map(async probe => {
-    try {
-      await probe.run();
-      return probe.scope;
-    } catch (err) {
-      if (err instanceof ConsoleApiError && err.status === 401) throw err;
-      return null;
-    }
-  }));
-  for (const scope of settled) {
-    if (scope) scopes.push(scope);
-  }
-
-  try {
-    await consoleApi.listKeys('00000000-0000-0000-0000-000000000000');
-    scopes.push('admin');
-  } catch (err) {
-    if (err instanceof ConsoleApiError && err.status === 401) throw err;
-  }
-
-  let clientId = '';
-  if (scopes.includes('audit:read') || scopes.includes('admin')) {
-    try {
-      const page = await consoleApi.listAudit({ limit: 30 });
-      const prefix = getKeyPrefix();
-      const mine = page.items.find(evt => evt.client_id && (!prefix || evt.key_prefix === prefix));
-      clientId = mine?.client_id ?? page.items.find(evt => evt.client_id)?.client_id ?? '';
-    } catch {
-      clientId = '';
-    }
-  }
-
-  return { scopes, clientId };
+  const me = await consoleApi.getOwnKey();
+  return { scopes: me.scopes, clientId: me.client_id };
 }
 
 /** Client ids that have actually appeared on audit rows. */
