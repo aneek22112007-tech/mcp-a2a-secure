@@ -34,8 +34,10 @@ jobs:
         run: uv sync --frozen
       - name: Ruff
         run: uv run ruff check .
+      - name: Ruff format
+        run: uv run ruff format --check .
       - name: Pytest
-        run: uv run pytest -q
+        run: uv run pytest -q --cov=app --cov-fail-under=60
 
   frontend:
     runs-on: ubuntu-latest
@@ -55,6 +57,50 @@ jobs:
         run: npm run build
       - name: Lint
         run: npm run lint
+      - name: Typecheck
+        run: npx tsc -b
+      - name: Test
+        run: npm test -- --run
+
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: api/uv.lock
+          python-version: "3.11"
+      - name: Install Python
+        working-directory: api
+        run: uv python install 3.11
+      - name: Sync dependencies
+        working-directory: api
+        run: uv sync --frozen
+      - name: pip-audit
+        working-directory: api
+        run: uv run pip-audit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: npm audit
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   compose:
     runs-on: ubuntu-latest
@@ -66,3 +112,9 @@ jobs:
           REDIS_PASSWORD: ci-test-redis-not-a-secret
           API_KEY_PEPPER: ci-test-pepper-not-a-secret
         run: docker compose config -q
+      - name: Build api image
+        env:
+          POSTGRES_PASSWORD: ci-test-postgres-not-a-secret
+          REDIS_PASSWORD: ci-test-redis-not-a-secret
+          API_KEY_PEPPER: ci-test-pepper-not-a-secret
+        run: docker compose build api1
