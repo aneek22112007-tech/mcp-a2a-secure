@@ -5,7 +5,6 @@
  */
 
 const LOCAL_DEFAULT_BASE = 'http://127.0.0.1:8000';
-const HOSTED_DEFAULT_BASE = 'https://mcp-guard-api.onrender.com';
 const BASE_STORAGE_KEY = 'mcpg_base';
 const REQUEST_TIMEOUT_MS = 30_000;
 const HEALTH_TIMEOUT_MS = 60_000;
@@ -14,12 +13,6 @@ let _base: string | null = null;
 
 function normaliseBase(url: string): string {
   return url.trim().replace(/\/+$/, '');
-}
-
-function isBrowserLocalHost(): boolean {
-  if (typeof window === 'undefined') return true;
-  const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
 }
 
 /** Vercel origins are the frontend, not the API, so they are not a usable console backend. */
@@ -49,7 +42,9 @@ function envConsoleBase(): string | null {
 function defaultBase(): string {
   const fromEnv = envConsoleBase();
   if (fromEnv) return fromEnv;
-  if (!isBrowserLocalHost()) return HOSTED_DEFAULT_BASE;
+  if (typeof window !== 'undefined' && window.location.origin) {
+    return normaliseBase(window.location.origin);
+  }
   return LOCAL_DEFAULT_BASE;
 }
 
