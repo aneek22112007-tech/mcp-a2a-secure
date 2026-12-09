@@ -3,6 +3,7 @@
  * Lives entirely in src/console/api/ — never imports from src/lib/api.ts.
  * Auth: Authorization: Bearer <key> only.
  */
+import { ALL_SCOPES } from '../utils/helpers';
 
 const LOCAL_DEFAULT_BASE = 'http://127.0.0.1:8000';
 const BASE_STORAGE_KEY = 'mcpg_base';
@@ -1215,10 +1216,11 @@ export interface DetectedAccess {
   clientId: string;
 }
 
-/** Read the caller's scopes from GET /api/keys/me. A 401 means the key was rejected. */
+/** Read the caller's scopes from GET /api/keys/me. A 401 means the key was rejected. Admin means every scope. */
 export async function detectAccess(): Promise<DetectedAccess> {
   const me = await consoleApi.getOwnKey();
-  return { scopes: me.scopes, clientId: me.client_id };
+  const scopes = me.scopes.includes('admin') ? [...ALL_SCOPES] : me.scopes;
+  return { scopes, clientId: me.client_id };
 }
 
 /** Client ids that have actually appeared on audit rows. */
