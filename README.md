@@ -21,7 +21,9 @@ The diagram loops through three cases: a key with the right scope reaches the to
 
 ## Contents
 
+- [Try it](#try-it)
 - [Live deployment](#live-deployment)
+- [Backup copy (free tier)](#backup-copy-free-tier)
 - [Features](#features)
 - [Architecture](#architecture)
 - [Tech stack](#tech-stack)
@@ -66,7 +68,9 @@ Known limits of this deployment:
 - There is no local Ollama model on the server, so every LLM call uses Groq.
 - `/api/status` and `/api/mcp/info` do not require a key. They list tool names. They do not return keys.
 
-The earlier hosted copy is still up as a smaller demo. It does not have the Docker sandbox.
+### Backup copy (free tier)
+
+It is a smaller copy without the Docker sandbox and can take up to a minute to wake up.
 
 | Part | URL | Host |
 | --- | --- | --- |
